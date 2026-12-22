@@ -4,7 +4,27 @@ MacTik is an open-source macOS utility for live app usage, uninstall, disk scann
 
 It runs locally. Process and file data stay on the Mac.
 
+## Preview
+
+### Usage
+
 ![MacTik Usage screen](docs/usage.png)
+
+### Applications
+
+![MacTik Applications screen](docs/applications.png)
+
+### Scanner
+
+![MacTik Scanner screen](docs/scanner.png)
+
+### Search
+
+![MacTik Search screen](docs/search.png)
+
+### Settings
+
+![MacTik Settings screen](docs/settings.png)
 
 ## Features
 
@@ -81,6 +101,8 @@ MIT. See [LICENSE](LICENSE).
 MacTik est un utilitaire macOS open source : usage des apps en direct, désinstallation, scan disque, nettoyage des caches et recherche de fichiers.
 
 Tout reste sur le Mac.
+
+Aperçu : Usage, Applications, Scanner, Search, Settings dans `docs/`.
 
 Le build Apple Silicon est dans `dist/MacTik.app`. Au premier lancement, coche les dossiers que MacTik peut parcourir. Le scan et la recherche restent dans ces dossiers.
 
