@@ -9,3 +9,5 @@ MacTik is open source under the MIT license.
 5. Open a pull request.
 
 Build the app with `./scripts/build-app.sh`.
+
+A GitHub download for other Macs needs Developer ID signing and Apple notarization: `./scripts/release.sh`. See the README.

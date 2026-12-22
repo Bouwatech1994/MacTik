@@ -381,8 +381,20 @@ struct AppIconView: View {
 }
 
 struct AppLogoView: View {
+    private static var logoURL: URL? {
+        if let url = Bundle.main.url(forResource: "logo", withExtension: "png") {
+            return url
+        }
+        let nested = Bundle.main.resourceURL?
+            .appendingPathComponent("MacAppDashboard_MacAppDashboard.bundle/logo.png")
+        if let nested, FileManager.default.fileExists(atPath: nested.path) {
+            return nested
+        }
+        return Bundle.module.url(forResource: "logo", withExtension: "png")
+    }
+
     var body: some View {
-        if let url = Bundle.module.url(forResource: "logo", withExtension: "png"),
+        if let url = Self.logoURL,
            let image = NSImage(contentsOf: url) {
             Image(nsImage: image)
                 .resizable()
