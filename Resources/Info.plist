@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleExecutable</key>
+    <string>MacAppDashboard</string>
+    <key>CFBundleIdentifier</key>
+    <string>local.mactik</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>MacTik</string>
+    <key>CFBundleDisplayName</key>
+    <string>MacTik</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.1</string>
+    <key>CFBundleVersion</key>
+    <string>2</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>MacTik uses Finder to empty the Trash when you ask it to.</string>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>MacTik scans the Desktop only if you select it, to find large files and folders.</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>MacTik scans Documents only if you select it, to find large files and folders.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>MacTik scans Downloads only if you select it, to find large files and folders.</string>
+    <key>NSNetworkVolumesUsageDescription</key>
+    <string>MacTik scans a network volume only if you select a folder on it.</string>
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>MacTik scans a removable volume only if you select a folder on it.</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.utilities</string>
+</dict>
+</plist>
