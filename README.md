@@ -33,9 +33,10 @@ It runs locally. Process and file data stay on the Mac.
 - Stop a running app
 - Installed apps list with uninstall, including leftover support files
 - First-launch permission list and folder checklist
-- Scanner for large files, large folders, and caches, with progress bars
+- Scanner that analyzes first, then cleans by tier: safe caches, app caches, simulators, and inactive project artifacts
+- Cleaning stays a simulation until you confirm a tier; unsafe paths are refused, then Verify checks the result
 - Search limited to the folders you allowed
-- Trash and empty-cache actions
+- Trash for large files and folders, after confirmation
 - English by default, plus 中文, हिन्दी, Español, Français, العربية, বাংলা, Português, Русский, اردو
 - Full screen
 

@@ -106,6 +106,11 @@ enum L10n {
         case folderDesktop, folderDocuments, folderDownloads, folderPictures, folderMovies
         case folderMusic, folderCaches, folderApplications, folderShared
         case details, close, path, processIDs, diskRate
+        case simulationHint, simulation, previewClean, applyClean, verifyClean, verifyTitle
+        case reclaimable, diskFree, cleaned
+        case cleanConfirmTitle, cleanConfirmMessage
+        case tierSafe, tierApps, tierSimulators, tierDev
+        case tierSafeHint, tierAppsHint, tierSimulatorsHint, tierDevHint
     }
 
     private static let tables: [AppLanguage: [Key: String]] = [
@@ -149,8 +154,8 @@ enum L10n {
         .running: "Running",
         .idle: "Idle",
         .processes: "processes",
-        .scanNow: "Scan this Mac",
-        .scanning: "Scanning…",
+        .scanNow: "Analyze this Mac",
+        .scanning: "Analyzing…",
         .largeFiles: "Large files",
         .largeFolders: "Large folders",
         .caches: "Caches",
@@ -158,7 +163,7 @@ enum L10n {
         .emptyAllCaches: "Empty listed caches",
         .reveal: "Reveal",
         .trash: "Trash",
-        .noScanYet: "Run a scan to find large files, large folders and caches.",
+        .noScanYet: "Analyze first. MacTik lists what can be cleaned and does not delete anything until you confirm.",
         .searchPlaceholder: "Search files and folders on this Mac",
         .searchHint: "Type at least 2 characters. Search looks only in the folders you allowed.",
         .noResults: "No matching files.",
@@ -170,8 +175,8 @@ enum L10n {
         .quit: "Quit",
         .topApps: "TOP APPS",
         .leftoversNote: "Uninstall also moves matching caches, preferences and support folders to the Trash.",
-        .scanHint: "Finds large files, large folders, caches, Xcode leftovers and developer caches.",
-        .cacheHint: "Emptying a cache moves its contents to the Trash. Apps may rebuild those files later.",
+        .scanHint: "Analyze first, then clean by tier: safe caches, app caches, simulators, and inactive project artifacts.",
+        .cacheHint: "Cleaning is a simulation until you confirm. Confirmed items go to the Trash. Apps may rebuild caches later.",
         .emptyTrash: "Empty Trash",
         .openTrash: "Open Trash",
         .emptyTrashTitle: "Empty the Trash?",
@@ -218,6 +223,25 @@ enum L10n {
         .path: "Path",
         .processIDs: "Process IDs",
         .diskRate: "Disk rate",
+        .simulationHint: "Simulation by default. Nothing is deleted until you confirm a tier.",
+        .simulation: "Simulation",
+        .previewClean: "Preview",
+        .applyClean: "Clean tier",
+        .verifyClean: "Verify",
+        .verifyTitle: "Verification",
+        .reclaimable: "Reclaimable",
+        .diskFree: "Free space",
+        .cleaned: "Cleaned",
+        .cleanConfirmTitle: "Clean this tier?",
+        .cleanConfirmMessage: "This moves the listed caches and artifacts to the Trash. Source files, archives and running apps are left alone.",
+        .tierSafe: "Safe caches",
+        .tierApps: "App caches",
+        .tierSimulators: "Simulators and Xcode",
+        .tierDev: "Inactive project artifacts",
+        .tierSafeHint: "Package caches, logs and Trash. These refill on the next install.",
+        .tierAppsHint: "Editor and browser caches. Close Cursor and Chrome before cleaning this tier.",
+        .tierSimulatorsHint: "DerivedData, Gradle and simulator contents. Xcode archives stay.",
+        .tierDevHint: "node_modules, .venv and similar folders, only if the project is inactive and can be reinstalled.",
 
     ]
 
@@ -249,8 +273,8 @@ enum L10n {
         .running: "Active",
         .idle: "Inactive",
         .processes: "processus",
-        .scanNow: "Scanner ce Mac",
-        .scanning: "Scan en cours…",
+        .scanNow: "Analyser ce Mac",
+        .scanning: "Analyse en cours…",
         .largeFiles: "Fichiers volumineux",
         .largeFolders: "Dossiers volumineux",
         .caches: "Caches",
@@ -258,7 +282,7 @@ enum L10n {
         .emptyAllCaches: "Vider les caches listés",
         .reveal: "Afficher",
         .trash: "Corbeille",
-        .noScanYet: "Lance un scan pour trouver les fichiers lourds, dossiers volumineux et caches.",
+        .noScanYet: "Analyse d’abord. MacTik liste ce qui peut être nettoyé et ne supprime rien sans confirmation.",
         .searchPlaceholder: "Rechercher un fichier ou un dossier sur ce Mac",
         .searchHint: "Saisis au moins 2 caractères. La recherche ne parcourt que les dossiers autorisés.",
         .noResults: "Aucun fichier correspondant.",
@@ -270,8 +294,8 @@ enum L10n {
         .quit: "Quitter",
         .topApps: "APPS PRINCIPALES",
         .leftoversNote: "La désinstallation met aussi à la corbeille les caches, préférences et dossiers de support correspondants.",
-        .scanHint: "Trouve les fichiers lourds, dossiers volumineux, caches, restes Xcode et caches développeur.",
-        .cacheHint: "Vider un cache place son contenu dans la corbeille. Les apps pourront le recréer ensuite.",
+        .scanHint: "Analyse d’abord, puis nettoie par niveau : caches sûrs, caches d’apps, simulateurs et artefacts de projets inactifs.",
+        .cacheHint: "Le nettoyage reste une simulation jusqu’à confirmation. Les éléments confirmés vont dans la corbeille. Les apps peuvent recréer les caches ensuite.",
         .emptyTrash: "Vider la corbeille",
         .openTrash: "Ouvrir la corbeille",
         .emptyTrashTitle: "Vider la corbeille ?",
@@ -318,6 +342,25 @@ enum L10n {
         .path: "Chemin",
         .processIDs: "PID",
         .diskRate: "Débit disque",
+        .simulationHint: "Simulation par défaut. Rien n’est supprimé tant qu’un niveau n’est pas confirmé.",
+        .simulation: "Simulation",
+        .previewClean: "Aperçu",
+        .applyClean: "Nettoyer le niveau",
+        .verifyClean: "Vérifier",
+        .verifyTitle: "Vérification",
+        .reclaimable: "Récupérable",
+        .diskFree: "Espace libre",
+        .cleaned: "Nettoyé",
+        .cleanConfirmTitle: "Nettoyer ce niveau ?",
+        .cleanConfirmMessage: "Les caches et artefacts listés iront dans la corbeille. Les fichiers source, archives et apps ouvertes ne sont pas touchés.",
+        .tierSafe: "Caches sûrs",
+        .tierApps: "Caches d’apps",
+        .tierSimulators: "Simulateurs et Xcode",
+        .tierDev: "Artefacts de projets inactifs",
+        .tierSafeHint: "Caches de paquets, journaux et corbeille. Ils se remplissent au prochain install.",
+        .tierAppsHint: "Caches d’éditeurs et de navigateurs. Ferme Cursor et Chrome avant ce niveau.",
+        .tierSimulatorsHint: "DerivedData, Gradle et contenu des simulateurs. Les archives Xcode restent.",
+        .tierDevHint: "node_modules, .venv et dossiers similaires, seulement si le projet est inactif et réinstallable.",
 
     ]
 
@@ -419,6 +462,26 @@ enum L10n {
         .processIDs: "进程 ID",
         .diskRate: "磁盘速率",
 
+        .simulationHint: "Simulation by default. Nothing is deleted until you confirm a tier.",
+        .simulation: "Simulation",
+        .previewClean: "Preview",
+        .applyClean: "Clean tier",
+        .verifyClean: "Verify",
+        .verifyTitle: "Verification",
+        .reclaimable: "Reclaimable",
+        .diskFree: "Free space",
+        .cleaned: "Cleaned",
+        .cleanConfirmTitle: "Clean this tier?",
+        .cleanConfirmMessage: "This moves the listed caches and artifacts to the Trash. Source files, archives and running apps are left alone.",
+        .tierSafe: "Safe caches",
+        .tierApps: "App caches",
+        .tierSimulators: "Simulators and Xcode",
+        .tierDev: "Inactive project artifacts",
+        .tierSafeHint: "Package caches, logs and Trash. These refill on the next install.",
+        .tierAppsHint: "Editor and browser caches. Close Cursor and Chrome before cleaning this tier.",
+        .tierSimulatorsHint: "DerivedData, Gradle and simulator contents. Xcode archives stay.",
+        .tierDevHint: "node_modules, .venv and similar folders, only if the project is inactive and can be reinstalled.",
+
     ]
 
     private static let hindi: [Key: String] = [
@@ -518,6 +581,26 @@ enum L10n {
         .path: "पथ",
         .processIDs: "प्रोसेस ID",
         .diskRate: "डिस्क दर",
+
+        .simulationHint: "Simulation by default. Nothing is deleted until you confirm a tier.",
+        .simulation: "Simulation",
+        .previewClean: "Preview",
+        .applyClean: "Clean tier",
+        .verifyClean: "Verify",
+        .verifyTitle: "Verification",
+        .reclaimable: "Reclaimable",
+        .diskFree: "Free space",
+        .cleaned: "Cleaned",
+        .cleanConfirmTitle: "Clean this tier?",
+        .cleanConfirmMessage: "This moves the listed caches and artifacts to the Trash. Source files, archives and running apps are left alone.",
+        .tierSafe: "Safe caches",
+        .tierApps: "App caches",
+        .tierSimulators: "Simulators and Xcode",
+        .tierDev: "Inactive project artifacts",
+        .tierSafeHint: "Package caches, logs and Trash. These refill on the next install.",
+        .tierAppsHint: "Editor and browser caches. Close Cursor and Chrome before cleaning this tier.",
+        .tierSimulatorsHint: "DerivedData, Gradle and simulator contents. Xcode archives stay.",
+        .tierDevHint: "node_modules, .venv and similar folders, only if the project is inactive and can be reinstalled.",
 
     ]
 
@@ -619,6 +702,26 @@ enum L10n {
         .processIDs: "PID",
         .diskRate: "Tasa de disco",
 
+        .simulationHint: "Simulation by default. Nothing is deleted until you confirm a tier.",
+        .simulation: "Simulation",
+        .previewClean: "Preview",
+        .applyClean: "Clean tier",
+        .verifyClean: "Verify",
+        .verifyTitle: "Verification",
+        .reclaimable: "Reclaimable",
+        .diskFree: "Free space",
+        .cleaned: "Cleaned",
+        .cleanConfirmTitle: "Clean this tier?",
+        .cleanConfirmMessage: "This moves the listed caches and artifacts to the Trash. Source files, archives and running apps are left alone.",
+        .tierSafe: "Safe caches",
+        .tierApps: "App caches",
+        .tierSimulators: "Simulators and Xcode",
+        .tierDev: "Inactive project artifacts",
+        .tierSafeHint: "Package caches, logs and Trash. These refill on the next install.",
+        .tierAppsHint: "Editor and browser caches. Close Cursor and Chrome before cleaning this tier.",
+        .tierSimulatorsHint: "DerivedData, Gradle and simulator contents. Xcode archives stay.",
+        .tierDevHint: "node_modules, .venv and similar folders, only if the project is inactive and can be reinstalled.",
+
     ]
 
     private static let arabic: [Key: String] = [
@@ -718,6 +821,26 @@ enum L10n {
         .path: "المسار",
         .processIDs: "معرفات العمليات",
         .diskRate: "معدل القرص",
+
+        .simulationHint: "Simulation by default. Nothing is deleted until you confirm a tier.",
+        .simulation: "Simulation",
+        .previewClean: "Preview",
+        .applyClean: "Clean tier",
+        .verifyClean: "Verify",
+        .verifyTitle: "Verification",
+        .reclaimable: "Reclaimable",
+        .diskFree: "Free space",
+        .cleaned: "Cleaned",
+        .cleanConfirmTitle: "Clean this tier?",
+        .cleanConfirmMessage: "This moves the listed caches and artifacts to the Trash. Source files, archives and running apps are left alone.",
+        .tierSafe: "Safe caches",
+        .tierApps: "App caches",
+        .tierSimulators: "Simulators and Xcode",
+        .tierDev: "Inactive project artifacts",
+        .tierSafeHint: "Package caches, logs and Trash. These refill on the next install.",
+        .tierAppsHint: "Editor and browser caches. Close Cursor and Chrome before cleaning this tier.",
+        .tierSimulatorsHint: "DerivedData, Gradle and simulator contents. Xcode archives stay.",
+        .tierDevHint: "node_modules, .venv and similar folders, only if the project is inactive and can be reinstalled.",
 
     ]
 
@@ -819,6 +942,26 @@ enum L10n {
         .processIDs: "প্রসেস ID",
         .diskRate: "ডিস্ক রেট",
 
+        .simulationHint: "Simulation by default. Nothing is deleted until you confirm a tier.",
+        .simulation: "Simulation",
+        .previewClean: "Preview",
+        .applyClean: "Clean tier",
+        .verifyClean: "Verify",
+        .verifyTitle: "Verification",
+        .reclaimable: "Reclaimable",
+        .diskFree: "Free space",
+        .cleaned: "Cleaned",
+        .cleanConfirmTitle: "Clean this tier?",
+        .cleanConfirmMessage: "This moves the listed caches and artifacts to the Trash. Source files, archives and running apps are left alone.",
+        .tierSafe: "Safe caches",
+        .tierApps: "App caches",
+        .tierSimulators: "Simulators and Xcode",
+        .tierDev: "Inactive project artifacts",
+        .tierSafeHint: "Package caches, logs and Trash. These refill on the next install.",
+        .tierAppsHint: "Editor and browser caches. Close Cursor and Chrome before cleaning this tier.",
+        .tierSimulatorsHint: "DerivedData, Gradle and simulator contents. Xcode archives stay.",
+        .tierDevHint: "node_modules, .venv and similar folders, only if the project is inactive and can be reinstalled.",
+
     ]
 
     private static let portuguese: [Key: String] = [
@@ -918,6 +1061,26 @@ enum L10n {
         .path: "Caminho",
         .processIDs: "PID",
         .diskRate: "Taxa do disco",
+
+        .simulationHint: "Simulation by default. Nothing is deleted until you confirm a tier.",
+        .simulation: "Simulation",
+        .previewClean: "Preview",
+        .applyClean: "Clean tier",
+        .verifyClean: "Verify",
+        .verifyTitle: "Verification",
+        .reclaimable: "Reclaimable",
+        .diskFree: "Free space",
+        .cleaned: "Cleaned",
+        .cleanConfirmTitle: "Clean this tier?",
+        .cleanConfirmMessage: "This moves the listed caches and artifacts to the Trash. Source files, archives and running apps are left alone.",
+        .tierSafe: "Safe caches",
+        .tierApps: "App caches",
+        .tierSimulators: "Simulators and Xcode",
+        .tierDev: "Inactive project artifacts",
+        .tierSafeHint: "Package caches, logs and Trash. These refill on the next install.",
+        .tierAppsHint: "Editor and browser caches. Close Cursor and Chrome before cleaning this tier.",
+        .tierSimulatorsHint: "DerivedData, Gradle and simulator contents. Xcode archives stay.",
+        .tierDevHint: "node_modules, .venv and similar folders, only if the project is inactive and can be reinstalled.",
 
     ]
 
@@ -1019,6 +1182,26 @@ enum L10n {
         .processIDs: "PID",
         .diskRate: "Скорость диска",
 
+        .simulationHint: "Simulation by default. Nothing is deleted until you confirm a tier.",
+        .simulation: "Simulation",
+        .previewClean: "Preview",
+        .applyClean: "Clean tier",
+        .verifyClean: "Verify",
+        .verifyTitle: "Verification",
+        .reclaimable: "Reclaimable",
+        .diskFree: "Free space",
+        .cleaned: "Cleaned",
+        .cleanConfirmTitle: "Clean this tier?",
+        .cleanConfirmMessage: "This moves the listed caches and artifacts to the Trash. Source files, archives and running apps are left alone.",
+        .tierSafe: "Safe caches",
+        .tierApps: "App caches",
+        .tierSimulators: "Simulators and Xcode",
+        .tierDev: "Inactive project artifacts",
+        .tierSafeHint: "Package caches, logs and Trash. These refill on the next install.",
+        .tierAppsHint: "Editor and browser caches. Close Cursor and Chrome before cleaning this tier.",
+        .tierSimulatorsHint: "DerivedData, Gradle and simulator contents. Xcode archives stay.",
+        .tierDevHint: "node_modules, .venv and similar folders, only if the project is inactive and can be reinstalled.",
+
     ]
 
     private static let urdu: [Key: String] = [
@@ -1118,6 +1301,26 @@ enum L10n {
         .path: "راستہ",
         .processIDs: "PID",
         .diskRate: "ڈسک ریٹ",
+
+        .simulationHint: "Simulation by default. Nothing is deleted until you confirm a tier.",
+        .simulation: "Simulation",
+        .previewClean: "Preview",
+        .applyClean: "Clean tier",
+        .verifyClean: "Verify",
+        .verifyTitle: "Verification",
+        .reclaimable: "Reclaimable",
+        .diskFree: "Free space",
+        .cleaned: "Cleaned",
+        .cleanConfirmTitle: "Clean this tier?",
+        .cleanConfirmMessage: "This moves the listed caches and artifacts to the Trash. Source files, archives and running apps are left alone.",
+        .tierSafe: "Safe caches",
+        .tierApps: "App caches",
+        .tierSimulators: "Simulators and Xcode",
+        .tierDev: "Inactive project artifacts",
+        .tierSafeHint: "Package caches, logs and Trash. These refill on the next install.",
+        .tierAppsHint: "Editor and browser caches. Close Cursor and Chrome before cleaning this tier.",
+        .tierSimulatorsHint: "DerivedData, Gradle and simulator contents. Xcode archives stay.",
+        .tierDevHint: "node_modules, .venv and similar folders, only if the project is inactive and can be reinstalled.",
 
     ]
 }

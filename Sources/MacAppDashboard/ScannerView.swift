@@ -13,12 +13,15 @@ struct ScannerView: View {
                     Text(model.t(.scanHint))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
+                    Text(model.t(.simulationHint))
+                        .font(.system(size: 12))
+                        .foregroundStyle(Palette.amber)
                 }
                 Spacer()
-                if model.scanReport?.caches.isEmpty == false, !model.isScanning {
-                    Button(model.t(.emptyAllCaches)) { model.emptyAllCaches() }
+                if model.scanReport != nil, !model.isScanning {
+                    Button(model.t(.verifyClean)) { model.verifyClean() }
                         .buttonStyle(.plain)
-                        .foregroundStyle(Palette.cpu)
+                        .foregroundStyle(Palette.ram)
                 }
                 if model.isScanning {
                     Button(model.t(.cancelScan)) { model.cancelScan() }
@@ -46,12 +49,29 @@ struct ScannerView: View {
 
             if let report = model.scanReport {
                 HStack(spacing: 10) {
-                    summaryTile(model.t(.largeFolders), "\(report.largeFolders.count)", Palette.disk)
-                    summaryTile(model.t(.largeFiles), "\(report.largeFiles.count)", Palette.ram)
-                    summaryTile(model.t(.cacheTotal), Formatters.bytes(report.reclaimableCacheBytes), Palette.cpu)
+                    summaryTile(model.t(.diskFree), Formatters.bytes(report.cleanPlan.diskFreeBytes), Palette.disk)
+                    summaryTile(model.t(.reclaimable), Formatters.bytes(report.cleanPlan.reclaimableBytes()), Palette.cpu)
+                    summaryTile(model.t(.largeFolders), "\(report.largeFolders.count)", Palette.ram)
+                    summaryTile(model.t(.largeFiles), "\(report.largeFiles.count)", Palette.gpu)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
+
+                if let result = model.lastCleanResult {
+                    Text(result.simulated
+                         ? "\(model.t(.simulation)): \(Formatters.bytes(result.plannedBytes))"
+                         : "\(model.t(.cleaned)): \(Formatters.bytes(result.cleaned.reduce(0) { $0 + $1.bytes }))")
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(Palette.muted)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                }
+
+                if let verify = model.verifyReport {
+                    verifyPanel(verify)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
+                }
 
                 Text(model.t(.scanResults).uppercased())
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
@@ -61,9 +81,11 @@ struct ScannerView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
+                        ForEach(CleanTier.allCases) { tier in
+                            cleanTierSection(tier, report.cleanPlan)
+                        }
                         scanSection(model.t(.largeFolders), report.largeFolders, cacheActions: false)
                         scanSection(model.t(.largeFiles), report.largeFiles, cacheActions: false)
-                        scanSection(model.t(.caches), report.caches, cacheActions: true)
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
@@ -79,6 +101,16 @@ struct ScannerView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .alert(model.t(.cleanConfirmTitle), isPresented: cleanAlert) {
+            Button(model.t(.cancel), role: .cancel) { model.pendingCleanTier = nil }
+            Button(model.t(.applyClean), role: .destructive) { model.confirmClean() }
+        } message: {
+            Text(model.t(.cleanConfirmMessage))
+        }
+    }
+
+    private var cleanAlert: Binding<Bool> {
+        Binding(get: { model.pendingCleanTier != nil }, set: { if !$0 { model.pendingCleanTier = nil } })
     }
 
     private var progressPanel: some View {
@@ -180,6 +212,99 @@ struct ScannerView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.panel)
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line, lineWidth: 1))
+    }
+
+    private func cleanTierSection(_ tier: CleanTier, _ plan: CleanPlan) -> some View {
+        let items = plan.items(for: tier)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(tierTitle(tier).uppercased())
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Palette.amber)
+                Spacer()
+                Text(Formatters.bytes(plan.reclaimableBytes(for: tier)))
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(Palette.muted)
+                Button(model.t(.previewClean)) { model.previewClean(tier) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Palette.ram)
+                    .disabled(model.isScanning)
+                Button(model.t(.applyClean)) { model.requestClean(tier) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Palette.cpu)
+                    .disabled(model.isScanning || plan.reclaimableBytes(for: tier) == 0)
+            }
+            Text(tierHint(tier))
+                .font(.system(size: 11))
+                .foregroundStyle(Palette.muted)
+            if items.isEmpty {
+                Text("—")
+                    .foregroundStyle(Palette.muted)
+            } else {
+                ForEach(items) { item in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.name)
+                                .lineLimit(1)
+                            Text(item.path)
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(Palette.muted)
+                                .lineLimit(1)
+                            if let reason = item.blockedReason ?? item.note {
+                                Text(reason)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(item.blockedReason == nil ? Palette.muted : Palette.cpu)
+                            }
+                        }
+                        Spacer()
+                        Text(Formatters.bytes(item.bytes))
+                            .font(.system(size: 12, design: .monospaced))
+                            .frame(width: 80, alignment: .trailing)
+                        Button(model.t(.reveal)) { model.reveal(item.path) }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Palette.ram)
+                    }
+                    .padding(.vertical, 5)
+                    Divider().overlay(Palette.line.opacity(0.6))
+                }
+            }
+        }
+    }
+
+    private func verifyPanel(_ report: VerifyReport) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.t(.verifyTitle).uppercased())
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Palette.amber)
+            Text("\(model.t(.diskFree)): \(Formatters.bytes(report.diskFreeBytes))")
+                .font(.system(size: 12, design: .monospaced))
+            ForEach(report.checks) { check in
+                Text("\(check.ok ? "✓" : "✗") \(check.title) — \(check.detail)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(check.warning ? Palette.amber : (check.ok ? Palette.gpu : Palette.cpu))
+            }
+        }
+        .padding(12)
+        .background(Palette.panel)
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line, lineWidth: 1))
+    }
+
+    private func tierTitle(_ tier: CleanTier) -> String {
+        switch tier {
+        case .safe: return model.t(.tierSafe)
+        case .apps: return model.t(.tierApps)
+        case .simulators: return model.t(.tierSimulators)
+        case .dev: return model.t(.tierDev)
+        }
+    }
+
+    private func tierHint(_ tier: CleanTier) -> String {
+        switch tier {
+        case .safe: return model.t(.tierSafeHint)
+        case .apps: return model.t(.tierAppsHint)
+        case .simulators: return model.t(.tierSimulatorsHint)
+        case .dev: return model.t(.tierDevHint)
+        }
     }
 
     private func scanSection(_ title: String, _ items: [ScanItem], cacheActions: Bool) -> some View {

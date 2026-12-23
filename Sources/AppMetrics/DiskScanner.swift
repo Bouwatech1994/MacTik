@@ -27,12 +27,20 @@ public struct ScanReport: Sendable, Equatable {
     public var largeFiles: [ScanItem]
     public var largeFolders: [ScanItem]
     public var caches: [ScanItem]
+    public var cleanPlan: CleanPlan
     public var scannedAt: Date
 
-    public init(largeFiles: [ScanItem], largeFolders: [ScanItem], caches: [ScanItem], scannedAt: Date = Date()) {
+    public init(
+        largeFiles: [ScanItem],
+        largeFolders: [ScanItem],
+        caches: [ScanItem],
+        cleanPlan: CleanPlan = .empty,
+        scannedAt: Date = Date()
+    ) {
         self.largeFiles = largeFiles
         self.largeFolders = largeFolders
         self.caches = caches
+        self.cleanPlan = cleanPlan
         self.scannedAt = scannedAt
     }
 
@@ -114,13 +122,23 @@ public enum DiskScanner {
                     partial: ScanReport(
                         largeFiles: files.sorted { $0.bytes > $1.bytes },
                         largeFolders: folders.sorted { $0.bytes > $1.bytes },
-                        caches: caches.sorted { $0.bytes > $1.bytes }
+                        caches: caches.sorted { $0.bytes > $1.bytes },
+                        cleanPlan: cleanPlan
                     )
                 )
             )
         }
 
+        var cleanPlan = DiskCleaner.analyze(home: home, isCancelled: isCancelled)
         emit(path: startPath, files: files, folders: folders, caches: caches, taskState: taskState)
+        progress?(
+            ScanProgress(
+                fraction: 0.05,
+                currentPath: startPath,
+                tasks: ScanTaskID.allCases.map { taskState[$0]! },
+                partial: ScanReport(largeFiles: [], largeFolders: [], caches: [], cleanPlan: cleanPlan)
+            )
+        )
         if scanRoots.isEmpty {
             taskState[.files] = ScanTaskProgress(task: .files, fraction: 1, currentPath: "", finished: true)
         } else {
@@ -170,10 +188,12 @@ public enum DiskScanner {
         )
         taskState[.caches] = ScanTaskProgress(task: .caches, fraction: 1, currentPath: "", finished: true)
 
+        cleanPlan = DiskCleaner.analyze(home: home, isCancelled: isCancelled)
         let report = ScanReport(
             largeFiles: Array(files.sorted { $0.bytes > $1.bytes }.prefix(80)),
             largeFolders: Array(folders.sorted { $0.bytes > $1.bytes }.prefix(50)),
-            caches: caches.sorted { $0.bytes > $1.bytes }
+            caches: caches.sorted { $0.bytes > $1.bytes },
+            cleanPlan: cleanPlan
         )
         emit(path: "", files: report.largeFiles, folders: report.largeFolders, caches: report.caches, taskState: taskState)
         return report

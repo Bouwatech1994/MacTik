@@ -53,6 +53,10 @@ final class DashboardModel: ObservableObject {
     @Published var isScanning = false
     @Published var scanProgress = ""
     @Published var scanState: ScanProgress?
+    @Published var pendingCleanTier: CleanTier?
+    @Published var lastCleanResult: CleanResult?
+    @Published var verifyReport: VerifyReport?
+    @Published var previewTier: CleanTier?
     @Published var searchQuery = ""
     @Published var searchHits: [SearchHit] = []
     @Published var isSearching = false
@@ -274,13 +278,39 @@ final class DashboardModel: ObservableObject {
         }
     }
 
-    func emptyAllCaches() {
-        let caches = scanReport?.caches ?? []
+    func previewClean(_ tier: CleanTier) {
+        previewTier = tier
+        guard let plan = scanReport?.cleanPlan else { return }
+        lastCleanResult = DiskCleaner.run(plan, tier: tier, mode: .simulate, confirmed: false)
+    }
+
+    func requestClean(_ tier: CleanTier) {
+        previewClean(tier)
+        pendingCleanTier = tier
+    }
+
+    func confirmClean() {
+        guard let tier = pendingCleanTier, let plan = scanReport?.cleanPlan else { return }
+        pendingCleanTier = nil
         Task.detached {
-            for cache in caches {
-                try? AppControl.emptyCacheFolder(cache.path)
+            let result = DiskCleaner.run(plan, tier: tier, mode: .apply, confirmed: true)
+            let verify = DiskCleaner.verify(cleaned: result.cleaned)
+            await MainActor.run {
+                self.lastCleanResult = result
+                self.verifyReport = verify
+                if !result.refused.isEmpty {
+                    self.actionError = result.refused.compactMap(\.blockedReason).joined(separator: "\n")
+                }
+                self.startScan()
             }
-            await MainActor.run { self.startScan() }
+        }
+    }
+
+    func verifyClean() {
+        let cleaned = lastCleanResult?.cleaned ?? []
+        Task.detached {
+            let report = DiskCleaner.verify(cleaned: cleaned)
+            await MainActor.run { self.verifyReport = report }
         }
     }
 

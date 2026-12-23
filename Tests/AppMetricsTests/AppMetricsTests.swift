@@ -223,6 +223,80 @@ final class AppMetricsTests: XCTestCase {
         XCTAssertFalse(DeviceSearch.isBlocked(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/note.txt").path))
     }
 
+    func testCleanGuardRefusesHomeSystemAndDotDot() {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        XCTAssertNotNil(CleanGuard.refusal(for: home.path, home: home))
+        XCTAssertNotNil(CleanGuard.refusal(for: home.appendingPathComponent("Documents").path, home: home))
+        XCTAssertNotNil(CleanGuard.refusal(for: "/System/Library", home: home))
+        XCTAssertNotNil(CleanGuard.refusal(for: home.appendingPathComponent("Library/Caches/../../.ssh").path, home: home))
+        XCTAssertNil(CleanGuard.refusal(for: home.appendingPathComponent("Library/Caches/Homebrew").path, home: home))
+    }
+
+    func testCleanerAnalyzeAndSimulateDoNotDelete() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("mactik-clean-\(UUID().uuidString)")
+        let cache = home.appendingPathComponent("Library/Caches/Homebrew")
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let payload = cache.appendingPathComponent("bottle.bin")
+        try Data(repeating: 3, count: 2_048).write(to: payload)
+
+        let plan = DiskCleaner.analyze(home: home, projectRoots: [], runningBundleIDs: [])
+        XCTAssertTrue(plan.candidates.contains { $0.path.contains("Homebrew") && $0.bytes >= 2_048 && $0.tier == .safe })
+
+        let simulated = DiskCleaner.run(plan, tier: .safe, mode: .simulate, confirmed: false, home: home, runningBundleIDs: [])
+        XCTAssertTrue(simulated.simulated)
+        XCTAssertTrue(simulated.cleaned.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: payload.path))
+
+        let unconfirmed = DiskCleaner.run(plan, tier: .safe, mode: .apply, confirmed: false, home: home, runningBundleIDs: [])
+        XCTAssertTrue(unconfirmed.simulated)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: payload.path))
+    }
+
+    func testCleanerSkipsActiveProjectsAndMissingMarkers() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("mactik-dev-\(UUID().uuidString)")
+        let stale = home.appendingPathComponent("Documents/old-app")
+        let active = home.appendingPathComponent("Documents/new-app")
+        let unmarked = home.appendingPathComponent("Documents/loose")
+        try FileManager.default.createDirectory(at: stale.appendingPathComponent("node_modules"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: active.appendingPathComponent("node_modules"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: unmarked.appendingPathComponent("node_modules"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        try "{}".write(to: stale.appendingPathComponent("package.json"), atomically: true, encoding: .utf8)
+        try "{}".write(to: active.appendingPathComponent("package.json"), atomically: true, encoding: .utf8)
+        try Data(repeating: 1, count: 1_024).write(to: stale.appendingPathComponent("node_modules/pkg.bin"))
+        try Data(repeating: 1, count: 1_024).write(to: active.appendingPathComponent("node_modules/pkg.bin"))
+        try Data(repeating: 1, count: 1_024).write(to: unmarked.appendingPathComponent("node_modules/pkg.bin"))
+        try "now".write(to: active.appendingPathComponent("index.js"), atomically: true, encoding: .utf8)
+
+        let old = Date().addingTimeInterval(-40 * 24 * 60 * 60)
+        try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: stale.appendingPathComponent("package.json").path)
+
+        let plan = DiskCleaner.analyze(
+            home: home,
+            projectRoots: [home.appendingPathComponent("Documents")],
+            staleDays: 30,
+            runningBundleIDs: []
+        )
+        XCTAssertTrue(plan.candidates.contains { $0.path.contains("old-app/node_modules") })
+        XCTAssertFalse(plan.candidates.contains { $0.path.contains("new-app/node_modules") })
+        XCTAssertFalse(plan.candidates.contains { $0.path.contains("loose/node_modules") })
+    }
+
+    func testCleanerBlocksAppCachesWhileAppIsRunning() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("mactik-apps-\(UUID().uuidString)")
+        let cache = home.appendingPathComponent("Library/Application Support/Cursor/Cache")
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try Data(repeating: 8, count: 1_024).write(to: cache.appendingPathComponent("data.bin"))
+
+        let plan = DiskCleaner.analyze(home: home, projectRoots: [], runningBundleIDs: ["com.todesktop.230313mzl4w4u92"])
+        let item = plan.candidates.first { $0.path.contains("Cursor/Cache") }
+        XCTAssertNotNil(item?.blockedReason)
+        XCTAssertEqual(plan.reclaimableBytes(for: .apps), 0)
+    }
+
     func testFormatters() {
         XCTAssertEqual(Formatters.percent(12.34), "12.3%")
         XCTAssertEqual(Formatters.percent(nil), "—")
