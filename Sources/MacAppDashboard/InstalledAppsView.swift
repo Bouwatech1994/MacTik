@@ -53,9 +53,11 @@ struct InstalledAppsView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(model.visibleInstalled) { app in
-                            InstalledAppRow(app: app, language: model.language) {
+                            InstalledAppRow(app: app, language: model.language, onOpen: {
+                                model.selectedInstalled = app
+                            }, onUninstall: {
                                 model.pendingUninstall = app
-                            }
+                            })
                             Divider().overlay(Palette.line.opacity(0.6))
                         }
                     }
@@ -71,29 +73,37 @@ struct InstalledAppsView: View {
 struct InstalledAppRow: View {
     let app: InstalledApp
     let language: AppLanguage
+    let onOpen: () -> Void
     let onUninstall: () -> Void
+    @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 12) {
-            AppIconView(path: app.bundlePath)
-                .frame(width: 28, height: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(app.name)
-                    .font(.system(size: 14, weight: .medium))
-                    .lineLimit(1)
-                Text(app.bundlePath)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Palette.muted)
-                    .lineLimit(1)
+            Button(action: onOpen) {
+                HStack(spacing: 12) {
+                    AppIconView(path: app.bundlePath)
+                        .frame(width: 28, height: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(app.name)
+                            .font(.system(size: 14, weight: .medium))
+                            .lineLimit(1)
+                        Text(app.bundlePath)
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(Palette.muted)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    Text(app.isRunning ? L10n.t(.running, language) : L10n.t(.idle, language))
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(app.isRunning ? Palette.gpu : Palette.muted)
+                        .frame(width: 90, alignment: .trailing)
+                    Text(app.diskBytes == 0 ? "…" : Formatters.bytes(app.diskBytes))
+                        .font(.system(size: 13, design: .monospaced))
+                        .frame(width: 90, alignment: .trailing)
+                }
+                .contentShape(Rectangle())
             }
-            Spacer()
-            Text(app.isRunning ? L10n.t(.running, language) : L10n.t(.idle, language))
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(app.isRunning ? Palette.gpu : Palette.muted)
-                .frame(width: 90, alignment: .trailing)
-            Text(app.diskBytes == 0 ? "…" : Formatters.bytes(app.diskBytes))
-                .font(.system(size: 13, design: .monospaced))
-                .frame(width: 90, alignment: .trailing)
+            .buttonStyle(.plain)
             Button(L10n.t(.uninstall, language), action: onUninstall)
                 .buttonStyle(.plain)
                 .font(.system(size: 12, weight: .semibold))
@@ -103,5 +113,8 @@ struct InstalledAppRow: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(hovering ? Palette.amber.opacity(0.16) : Color.clear)
+        .onHover { hovering = $0 }
     }
 }

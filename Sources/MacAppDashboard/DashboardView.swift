@@ -53,6 +53,14 @@ struct DashboardView: View {
         } message: {
             Text(model.t(.emptyTrashMessage))
         }
+        .sheet(item: $model.selectedUsage) { app in
+            UsageDetailSheet(app: model.liveSelectedUsage ?? app)
+                .environmentObject(model)
+        }
+        .sheet(item: $model.selectedInstalled) { app in
+            InstalledDetailSheet(app: model.liveSelectedInstalled ?? app)
+                .environmentObject(model)
+        }
     }
 
     private var stopAlert: Binding<Bool> {
@@ -170,15 +178,20 @@ struct DashboardView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(model.visibleApps) { app in
-                            AppRow(app: app, language: model.language) {
+                            AppRow(app: app, language: model.language, onOpen: {
+                                model.selectedUsage = app
+                            }, onStop: {
                                 model.pendingStop = app
-                            }
+                            })
                             Divider().overlay(Palette.line.opacity(0.6))
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .top)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .onHover { hovering in
+                    model.setUsageListHovered(hovering)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -314,34 +327,42 @@ struct MeterTile: View {
 struct AppRow: View {
     let app: AppUsage
     let language: AppLanguage
+    let onOpen: () -> Void
     let onStop: () -> Void
+    @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 12) {
-            AppIconView(path: app.bundlePath)
-                .frame(width: 28, height: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(app.name)
-                    .font(.system(size: 14, weight: .medium))
-                    .lineLimit(1)
-                Text("\(app.processCount) \(L10n.t(.processes, language))")
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Palette.muted)
+            Button(action: onOpen) {
+                HStack(spacing: 12) {
+                    AppIconView(path: app.bundlePath)
+                        .frame(width: 28, height: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(app.name)
+                            .font(.system(size: 14, weight: .medium))
+                            .lineLimit(1)
+                        Text("\(app.processCount) \(L10n.t(.processes, language))")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(Palette.muted)
+                    }
+                    Spacer()
+                    metric(Formatters.percent(app.cpuPercent), width: 88, tint: Palette.cpu, fill: min(app.cpuPercent / 100, 1))
+                    metric(Formatters.percent(app.gpuPercent), width: 88, tint: Palette.gpu, fill: min((app.gpuPercent ?? 0) / 100, 1))
+                    Text(Formatters.bytes(app.ramBytes))
+                        .font(.system(size: 13, design: .monospaced))
+                        .frame(width: 100, alignment: .trailing)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(app.diskBytes == 0 ? "…" : Formatters.bytes(app.diskBytes))
+                            .font(.system(size: 13, design: .monospaced))
+                        Text(Formatters.bytesPerSecond(app.diskReadBytesPerSecond + app.diskWriteBytesPerSecond))
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(Palette.muted)
+                    }
+                    .frame(width: 120, alignment: .trailing)
+                }
+                .contentShape(Rectangle())
             }
-            Spacer()
-            metric(Formatters.percent(app.cpuPercent), width: 88, tint: Palette.cpu, fill: min(app.cpuPercent / 100, 1))
-            metric(Formatters.percent(app.gpuPercent), width: 88, tint: Palette.gpu, fill: min((app.gpuPercent ?? 0) / 100, 1))
-            Text(Formatters.bytes(app.ramBytes))
-                .font(.system(size: 13, design: .monospaced))
-                .frame(width: 100, alignment: .trailing)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(app.diskBytes == 0 ? "…" : Formatters.bytes(app.diskBytes))
-                    .font(.system(size: 13, design: .monospaced))
-                Text(Formatters.bytesPerSecond(app.diskReadBytesPerSecond + app.diskWriteBytesPerSecond))
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(Palette.muted)
-            }
-            .frame(width: 120, alignment: .trailing)
+            .buttonStyle(.plain)
             Button(L10n.t(.stop, language), action: onStop)
                 .buttonStyle(.plain)
                 .font(.system(size: 12, weight: .semibold))
@@ -351,6 +372,9 @@ struct AppRow: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(hovering ? Palette.amber.opacity(0.16) : Color.clear)
+        .onHover { hovering = $0 }
     }
 
     private func metric(_ text: String, width: CGFloat, tint: Color, fill: Double) -> some View {

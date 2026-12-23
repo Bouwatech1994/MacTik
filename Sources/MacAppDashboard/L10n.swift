@@ -105,6 +105,7 @@ enum L10n {
         case openPrivacySettings, editAccess, selectAllFolders, selectDefaultFolders
         case folderDesktop, folderDocuments, folderDownloads, folderPictures, folderMovies
         case folderMusic, folderCaches, folderApplications, folderShared
+        case details, close, path, processIDs, diskRate
     }
 
     private static let tables: [AppLanguage: [Key: String]] = [
@@ -212,6 +213,11 @@ enum L10n {
         .folderCaches: "Caches",
         .folderApplications: "Applications",
         .folderShared: "Shared",
+        .details: "Details",
+        .close: "Close",
+        .path: "Path",
+        .processIDs: "Process IDs",
+        .diskRate: "Disk rate",
 
     ]
 
@@ -307,6 +313,11 @@ enum L10n {
         .folderCaches: "Caches",
         .folderApplications: "Applications",
         .folderShared: "Partagé",
+        .details: "Détails",
+        .close: "Fermer",
+        .path: "Chemin",
+        .processIDs: "PID",
+        .diskRate: "Débit disque",
 
     ]
 
@@ -402,6 +413,11 @@ enum L10n {
         .folderCaches: "缓存",
         .folderApplications: "应用程序",
         .folderShared: "共享",
+        .details: "详细信息",
+        .close: "关闭",
+        .path: "路径",
+        .processIDs: "进程 ID",
+        .diskRate: "磁盘速率",
 
     ]
 
@@ -497,6 +513,11 @@ enum L10n {
         .folderCaches: "कैश",
         .folderApplications: "ऐप्स",
         .folderShared: "साझा",
+        .details: "विवरण",
+        .close: "बंद करें",
+        .path: "पथ",
+        .processIDs: "प्रोसेस ID",
+        .diskRate: "डिस्क दर",
 
     ]
 
@@ -592,6 +613,11 @@ enum L10n {
         .folderCaches: "Cachés",
         .folderApplications: "Aplicaciones",
         .folderShared: "Compartido",
+        .details: "Detalles",
+        .close: "Cerrar",
+        .path: "Ruta",
+        .processIDs: "PID",
+        .diskRate: "Tasa de disco",
 
     ]
 
@@ -687,6 +713,11 @@ enum L10n {
         .folderCaches: "الذاكرات المؤقتة",
         .folderApplications: "التطبيقات",
         .folderShared: "مشترك",
+        .details: "التفاصيل",
+        .close: "إغلاق",
+        .path: "المسار",
+        .processIDs: "معرفات العمليات",
+        .diskRate: "معدل القرص",
 
     ]
 
@@ -782,6 +813,11 @@ enum L10n {
         .folderCaches: "ক্যাশ",
         .folderApplications: "অ্যাপ",
         .folderShared: "শেয়ারড",
+        .details: "বিস্তারিত",
+        .close: "বন্ধ",
+        .path: "পাথ",
+        .processIDs: "প্রসেস ID",
+        .diskRate: "ডিস্ক রেট",
 
     ]
 
@@ -877,6 +913,11 @@ enum L10n {
         .folderCaches: "Caches",
         .folderApplications: "Aplicações",
         .folderShared: "Partilhado",
+        .details: "Detalhes",
+        .close: "Fechar",
+        .path: "Caminho",
+        .processIDs: "PID",
+        .diskRate: "Taxa do disco",
 
     ]
 
@@ -972,6 +1013,11 @@ enum L10n {
         .folderCaches: "Кэши",
         .folderApplications: "Программы",
         .folderShared: "Общие",
+        .details: "Подробности",
+        .close: "Закрыть",
+        .path: "Путь",
+        .processIDs: "PID",
+        .diskRate: "Скорость диска",
 
     ]
 
@@ -1067,6 +1113,11 @@ enum L10n {
         .folderCaches: "کیش",
         .folderApplications: "ایپس",
         .folderShared: "مشترکہ",
+        .details: "تفصیل",
+        .close: "بند کریں",
+        .path: "راستہ",
+        .processIDs: "PID",
+        .diskRate: "ڈسک ریٹ",
 
     ]
 }

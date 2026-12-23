@@ -42,6 +42,10 @@ final class DashboardModel: ObservableObject {
     @Published var tab: DashboardTab = .usage
     @Published var pendingStop: AppUsage?
     @Published var pendingUninstall: InstalledApp?
+    @Published var selectedUsage: AppUsage?
+    @Published var selectedInstalled: InstalledApp?
+    @Published var usageListHovered = false
+    private var frozenUsageOrder: [String] = []
     @Published var pendingTrashPath: String?
     @Published var actionError: String?
     @Published var language: AppLanguage
@@ -80,7 +84,25 @@ final class DashboardModel: ObservableObject {
     }
 
     var visibleApps: [AppUsage] {
-        filter(snapshot?.apps ?? [], query: query).sorted(by: compare)
+        let filtered = filter(snapshot?.apps ?? [], query: query)
+        if usageOrderLocked {
+            return stableUsageOrder(filtered)
+        }
+        return filtered.sorted(by: compare)
+    }
+
+    var liveSelectedUsage: AppUsage? {
+        guard let selectedUsage else { return nil }
+        return snapshot?.apps.first(where: { $0.id == selectedUsage.id }) ?? selectedUsage
+    }
+
+    var liveSelectedInstalled: InstalledApp? {
+        guard let selectedInstalled else { return nil }
+        return installed.first(where: { $0.id == selectedInstalled.id }) ?? selectedInstalled
+    }
+
+    private var usageOrderLocked: Bool {
+        usageListHovered || selectedUsage != nil || pendingStop != nil
     }
 
     var visibleInstalled: [InstalledApp] {
@@ -113,6 +135,18 @@ final class DashboardModel: ObservableObject {
         } else {
             sort = column
             sortAscending = column == .name
+        }
+        frozenUsageOrder = []
+        usageListHovered = false
+    }
+
+    func setUsageListHovered(_ hovering: Bool) {
+        usageListHovered = hovering
+        if hovering, frozenUsageOrder.isEmpty {
+            frozenUsageOrder = visibleApps.map(\.id)
+        }
+        if !hovering, selectedUsage == nil, pendingStop == nil {
+            frozenUsageOrder = []
         }
     }
 
@@ -326,6 +360,33 @@ final class DashboardModel: ObservableObject {
         let next = sampler.sample()
         snapshot = next
         installed = sampler.installedApps(runningPaths: Set(next.apps.map(\.bundlePath)))
+        if usageOrderLocked {
+            if frozenUsageOrder.isEmpty {
+                frozenUsageOrder = filter(next.apps, query: query).sorted(by: compare).map(\.id)
+            }
+        } else {
+            frozenUsageOrder = []
+        }
+        if let selectedUsage {
+            self.selectedUsage = next.apps.first(where: { $0.id == selectedUsage.id }) ?? selectedUsage
+        }
+        if let selectedInstalled {
+            self.selectedInstalled = installed.first(where: { $0.id == selectedInstalled.id }) ?? selectedInstalled
+        }
+    }
+
+    private func stableUsageOrder(_ apps: [AppUsage]) -> [AppUsage] {
+        let map = Dictionary(uniqueKeysWithValues: apps.map { ($0.id, $0) })
+        var ordered: [AppUsage] = []
+        var seen = Set<String>()
+        for id in frozenUsageOrder {
+            if let app = map[id] {
+                ordered.append(app)
+                seen.insert(id)
+            }
+        }
+        let newcomers = apps.filter { !seen.contains($0.id) }.sorted(by: compare)
+        return ordered + newcomers
     }
 
     private func refreshScanIfNeeded() {
